@@ -10,7 +10,9 @@ const userRoutes = require('./routes/userRoutes');
 const app = express();
 
 // Middleware
-app.use(helmet());
+app.use(helmet({
+    contentSecurityPolicy: false,
+}));
 app.use(morgan('combined'));
 
 // Rate limiting
@@ -21,7 +23,11 @@ const limiter = rateLimit({
 app.use(limiter);
 
 const corsOptions = {
-    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+    origin: [
+        process.env.FRONTEND_URL,
+        'http://localhost:5173',
+        'http://localhost:5174'
+    ].filter(Boolean),
     optionsSuccessStatus: 200
 };
 app.use(cors(corsOptions));

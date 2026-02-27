@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const { createObjectCsvStringifier } = require('csv-writer');
 
@@ -76,10 +77,18 @@ router.get('/export', async (req, res) => {
 });
 
 // @route   GET /api/users/:id
-// @desc    Get single user
+// @desc    Get single user (by ID or Slug)
 router.get('/:id', async (req, res) => {
     try {
-        const user = await User.findById(req.params.id);
+        const identifier = req.params.id;
+        // Strict check: Only treat as _id if it's a 24-character hex string
+        let isObjectId = /^[0-9a-fA-F]{24}$/.test(identifier);
+
+        let query = isObjectId
+            ? { _id: identifier }
+            : { slug: identifier };
+
+        const user = await User.findOne(query);
         if (!user) return res.status(404).json({ message: 'User not found' });
         res.json(user);
     } catch (error) {
@@ -100,11 +109,18 @@ router.post('/', async (req, res) => {
 });
 
 // @route   PUT /api/users/:id
-// @desc    Update a user
+// @desc    Update a user (by ID or Slug)
 router.put('/:id', async (req, res) => {
     try {
-        const updatedUser = await User.findByIdAndUpdate(
-            req.params.id,
+        const identifier = req.params.id;
+        let isObjectId = /^[0-9a-fA-F]{24}$/.test(identifier);
+
+        let query = isObjectId
+            ? { _id: identifier }
+            : { slug: identifier };
+
+        const updatedUser = await User.findOneAndUpdate(
+            query,
             req.body,
             { new: true, runValidators: true }
         );
@@ -116,10 +132,17 @@ router.put('/:id', async (req, res) => {
 });
 
 // @route   DELETE /api/users/:id
-// @desc    Delete a user
+// @desc    Delete a user (by ID or Slug)
 router.delete('/:id', async (req, res) => {
     try {
-        const user = await User.findByIdAndDelete(req.params.id);
+        const identifier = req.params.id;
+        let isObjectId = /^[0-9a-fA-F]{24}$/.test(identifier);
+
+        let query = isObjectId
+            ? { _id: identifier }
+            : { slug: identifier };
+
+        const user = await User.findOneAndDelete(query);
         if (!user) return res.status(404).json({ message: 'User not found' });
         res.json({ message: 'User deleted successfully' });
     } catch (error) {
